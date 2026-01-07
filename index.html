@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>巡回監査 利益計画シート</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    /*=============================
+    1. CSS スタイル
+    ==============================*/
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont,
+        "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+      background: linear-gradient(140deg, #eef3ff, #f8fbff);
+      color: #222222;
+      padding-top: 150px; 
+    }
+
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* ヘッダー固定用ラッパー */
+    .app-header-fixed-wrap {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      background: linear-gradient(140deg, #eef3ff, #f8fbff);
+      padding: 16px 16px 0;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+
+    .app-header {
+      text-align: center;
+      margin-bottom: 12px;
+      max-width: 520px;
+      margin-left: auto;
+      margin-right: auto;
+      padding: 0;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 20px;
+      color: #2962ff;
+      animation: fadeInSlideUp 0.8s ease-out;
+    }
+    .app-title i { margin-right: 8px; color: #2962ff; }
+    .app-subtitle { margin: 6px 0 0; font-size: 13px; color: #666; line-height: 1.6; font-weight: 500; }
+    .app-supervise { margin-top: 4px; font-size: 11px; color: #777; text-align: center; }
+    
+    @keyframes fadeInSlideUp {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card { 
+      background: #ffffff; 
+      border-radius: 18px; 
+      padding: 16px 14px 18px; 
+      box-shadow: 0 10px 20px rgba(40, 70, 140, 0.12);
+      margin-bottom: 20px;
+    }
+    .section { margin-bottom: 18px; }
+    .section:last-of-type { margin-bottom: 0; }
+    .section-title { margin: 0 0 8px; font-size: 16px; }
+    .section-note { margin: 0 0 10px; font-size: 12px; color: #666; line-height: 1.6; }
+    .section-note-small { font-size: 11px; }
+    
+    .field-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .field-label { width: 80px; font-size: 13px; color: #444; }
+    .field-input { flex: 1; padding: 8px 10px; border-radius: 10px; border: 1px solid #dde3f0; font-size: 13px; }
+    .field-input:focus { outline: none; border-color: #2962ff; box-shadow: 0 0 0 1px rgba(41, 98, 255, 0.16); }
+    .field-textarea { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid #dde3f0; font-size: 13px; line-height: 1.7; resize: vertical; }
+    .field-textarea:focus { outline: none; border-color: #2962ff; box-shadow: 0 0 0 1px rgba(41, 98, 255, 0.16); }
+
+    /* ★★★ 面談日専用スタイル (改善版) ★★★ */
+    .date-input-container {
+        flex: 1;
+        position: relative; 
+        height: 40px; /* タップしやすい高さ */
+    }
+    
+    /* 1. 見た目用: 曜日付きテキストを表示 */
+    .visible-date-input {
+        position: absolute;
+        top: 0; left: 0; width: 100%; height: 100%;
+        padding: 8px 10px;
+        border-radius: 10px;
+        border: 1px solid #dde3f0;
+        font-size: 13px;
+        box-sizing: border-box;
+        background: #fff; 
+        z-index: 1;
+        color: #222;
+    }
+    
+    /* 2. 機能用: 透明なカレンダー */
+    .hidden-date-picker {
+        position: absolute;
+        top: 0; left: 0; width: 100%; height: 100%;
+        opacity: 0.01; /* 完全に0だと一部ブラウザで反応しないことがあるため微小に残す */
+        z-index: 2; /* 最前面 */
+        cursor: pointer;
+    }
+    
+    /* ★重要★ カレンダーアイコンの判定エリアを全体に広げる (PC対策) */
+    .hidden-date-picker::-webkit-calendar-picker-indicator {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        cursor: pointer;
+        opacity: 0;
+    }
+
+    /* 数字テーブル */
+    .table-wrap { width: 100%; border-radius: 14px; border: 1px solid #e0e6f5; overflow: hidden; background: #f9fbff; }
+    .table-row { display: grid; grid-template-columns: 90px 1fr 1fr 1fr; border-top: 1px solid #e0e6f5; }
+    .table-row.profit-row { grid-template-columns: 90px 1fr 50px 1fr 50px 1fr; }
+    .table-row:first-child { border-top: none; }
+    .table-cell { padding: 8px 6px; font-size: 13px; display: flex; align-items: center; }
+    .table-cell-head { background: #e8eeff; font-weight: 600; justify-content: center; font-size: 12px; }
+    .table-cell-label { background: #f3f6ff; font-weight: 600; justify-content: flex-start; padding-left: 10px; }
+    .table-cell-rate { padding: 0 4px; font-size: 11px; color: #0a63c8; justify-content: center; font-weight: 600; }
+    .table-cell-rate.is-bad { color: #d03b12; }
+    .table-cell-label-profit { color: #1a4fdc; }
+
+    /* 入力フィールド */
+    .number-input {
+      width: 100%; padding: 6px 8px; border-radius: 8px; border: 1px solid #d6ddf0;
+      font-size: 13px; text-align: right;
+    }
+    .number-input:focus { outline: none; border-color: #2962ff; box-shadow: 0 0 0 1px rgba(41, 98, 255, 0.16); }
+    .number-input.formatted-display { background: #fff; color: #222; }
+    .readonly-input { background: #f3f5ff; color: #555555; }
+    .table-cell-diff { justify-content: flex-end; gap: 4px; }
+    .diff-value { min-width: 52px; text-align: right; padding: 4px 6px; border-radius: 999px; background: #e9edf8; color: #333333; font-size: 12px; font-weight: bold; }
+    .diff-value.good { background: #e1f4ff; color: #0a63c8; }
+    .diff-value.bad { background: #ffe7dd; color: #d03b12; }
+    .diff-value.neutral { background: #eceff7; color: #555555; }
+    .unit { font-size: 11px; color: #666666; }
+
+    /* テーマカード */
+    .theme-card {
+      margin-top: 10px; padding: 10px 10px 12px; border-radius: 14px;
+      border: 1px solid #e0e6f5; background: #fbfcff; transition: all 0.2s;
+      border-left: 4px solid transparent; 
+    }
+    .theme-card[data-axis="sales"] { border-left-color: #4caf50; } 
+    .theme-card[data-axis="cost"] { border-left-color: #ff9800; }  
+    .theme-card[data-axis="expense"] { border-left-color: #dc3545; } 
+
+    .theme-title { 
+      margin: 0 0 6px; font-size: 14px; color: #1f3c80; display: flex; align-items: center;
+    }
+    .theme-title i { margin-right: 6px; font-size: 16px; }
+    .theme-card[data-axis="sales"] .theme-title i { color: #4caf50; }
+    .theme-card[data-axis="cost"] .theme-title i { color: #ff9800; }
+    .theme-card[data-axis="expense"] .theme-title i { color: #dc3545; }
+
+    /* ボタン */
+    .primary-button, .secondary-button {
+      display: inline-block; border: none; font-size: 14px; padding: 10px 14px;
+      border-radius: 999px; cursor: pointer; transition: background 0.16s ease, box-shadow 0.16s ease, transform 0.05s ease;
+    }
+    .primary-button { background: #2962ff; color: #ffffff; box-shadow: 0 8px 16px rgba(41, 98, 255, 0.3); }
+    .primary-button:hover { background: #1f4ed0; transform: translateY(1px); }
+    .secondary-button { background: #eef1fb; color: #223355; }
+    .secondary-button-full { width: 100%; margin-top: 10px; }
+    .secondary-button:hover { background: #e0e5fa; }
+
+    /* 結果エリア */
+    .button-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .button-row .primary-button { flex: 1; }
+    .button-row .secondary-button { white-space: nowrap; }
+    .result-panel {
+      margin-top: 4px; border-radius: 16px; border: 1px solid #e0e6f5;
+      padding: 10px 10px 12px; background: #f9fbff;
+    }
+    .result-summary { margin-bottom: 8px; }
+    .result-text { margin: 0; font-size: 13px; line-height: 1.7; }
+    .result-message-box { padding: 8px 10px; border-radius: 12px; margin-top: 4px; }
+    .result-message-box { background: #fff7e5; border: 1px solid #f0dfb3; }
+    .result-message-box.good-result { background: #e6ffe6; border: 1px solid #1e7e34; }
+    .result-message-box.bad-result { background: #ffe6e6; border: 1px solid #dc3545; }
+    .result-message-box.neutral-result { background: #eef1fb; border: 1px solid #c7d2e9; }
+    .result-message { margin: 0; font-size: 13px; line-height: 1.7; color: #7a5514; }
+    .result-message-box.good-result .result-message { color: #1e7e34; }
+    .result-message-box.bad-result .result-message { color: #dc3545; }
+    .result-message-box.neutral-result .result-message { color: #1f3c80; }
+
+    /* ガイド */
+    .guide-section {
+        background: #f3f6ff; border-radius: 10px; padding: 0 10px; margin-top: 10px; text-align: left;
+        box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .guide-toggle-button {
+        display: flex; width: 100%; font-weight: bold; color: #2962ff; cursor: pointer; padding: 8px 4px;
+        background: none; border: none; text-align: left; justify-content: space-between; align-items: center;
+        font-size: 14px; margin: 0;
+    }
+    .guide-toggle-button i { transition: transform 0.3s; }
+    .guide-content { max-height: 0; overflow: hidden; transition: max-height 0.4s ease-in-out; padding-top: 0; }
+    .guide-content p { margin: 5px 0; font-size: 12px; line-height: 1.6; color: #444; }
+    .guide-section.open .guide-content { max-height: 500px; padding-top: 10px; padding-bottom: 10px; }
+    .guide-section.open .guide-toggle-button i { transform: rotate(180deg); }
+
+    /* スマホ向け */
+    @media (max-width: 480px) {
+      .card { padding: 14px 12px 16px; }
+      .table-row.profit-row { grid-template-columns: 90px 1fr 1fr 1fr; }
+      .table-row.profit-row .table-cell-rate { display: none; }
+      .table-row { grid-template-columns: 80px 1fr 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  
+  <div class="app-header-fixed-wrap">
+    <div class="app-header">
+        <h1 class="app-title"><i class="fas fa-chart-line"></i> 巡回監査 利益計画シート</h1>
+        <p class="app-subtitle">未来の利益を設計し、達成のための行動（施策）を見える化する、経営対話のためのシートです。</p>
+        <div id="guideSection" class="guide-section">
+            <button id="guideToggleButton" class="guide-toggle-button">
+                <span>使い方ガイド</span><i class="fas fa-chevron-down"></i>
+            </button>
+            <div id="guideContent" class="guide-content">
+                <p><strong>Step 1: 数字を入力 (上部)</strong></p>
+                <p>現状の数字と、社長の考える「未来（目標）」の数字を入力すると、利益が自動計算されます。</p>
+                <p><strong>Step 2: 施策を決定 (中央)</strong></p>
+                <p>利益を上げるための3つの施策について、具体的な行動テーマを記入します。</p>
+                <p><strong>Step 3: まとめと保存 (下部)</strong></p>
+                <p>「施策をまとめる」で、シミュレーションヒントとメッセージを確認し、メモとして保存します。</p>
+            </div>
+        </div>
+    </div>
+  </div>
+
+  <div class="app">
+    <main class="card">
+
+      <section class="section">
+        <h2 class="section-title">🗓 面談日</h2>
+        <div class="field-row">
+          <label for="meeting-date-display" class="field-label">面談日</label>
+          <div class="date-input-container">
+              <input id="meeting-date-hidden" type="date" class="hidden-date-picker">
+              <input id="meeting-date-display" type="text" class="visible-date-input" placeholder="ここをタップして日付を選択" readonly>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">🏢 企業情報</h2>
+        <div class="field-row">
+          <label for="company" class="field-label">企業名</label>
+          <input id="company" type="text" class="field-input" placeholder="例：〇〇製作所">
+        </div>
+        <div class="field-row">
+          <label for="industry" class="field-label">業種</label>
+          <input id="industry" type="text" class="field-input" placeholder="例：金属加工業">
+        </div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">📊 現状と未来の数字</h2>
+        <p class="section-note">巡回監査の場で、社長と一緒にざっくりで構わないので数字を入れていきます。（単位：万円）</p>
+
+        <div class="table-wrap">
+          <div class="table-row table-header-row">
+            <div class="table-cell table-cell-head"></div>
+            <div class="table-cell table-cell-head">現状</div>
+            <div class="table-cell table-cell-head">未来（計画）</div>
+            <div class="table-cell table-cell-head">差額（未来−現状）</div>
+          </div>
+
+          <div class="table-row">
+            <div class="table-cell table-cell-label">売上</div>
+            <div class="table-cell"><input id="current-sales" type="text" class="number-input" placeholder="万円" value="0"></div>
+            <div class="table-cell"><input id="future-sales" type="text" class="number-input" placeholder="万円" value="0"></div>
+            <div class="table-cell table-cell-diff"><span id="diff-sales" class="diff-value">0</span><span class="unit">万円</span></div>
+          </div>
+
+          <div class="table-row">
+            <div class="table-cell table-cell-label">原価</div>
+            <div class="table-cell"><input id="current-cost" type="text" class="number-input" placeholder="万円" value="0"></div>
+            <div class="table-cell"><input id="future-cost" type="text" class="number-input" placeholder="万円" value="0"></div>
+            <div class="table-cell table-cell-diff"><span id="diff-cost" class="diff-value">0</span><span class="unit">万円</span></div>
+          </div>
+
+          <div class="table-row profit-row">
+            <div class="table-cell table-cell-label">粗利</div>
+            <div class="table-cell"><input id="current-gross" type="text" class="number-input readonly-input" placeholder="自動" readonly></div>
+            <div id="current-gross-rate" class="table-cell table-cell-rate">0.0%</div>
+            <div class="table-cell"><input id="future-gross" type="text" class="number-input readonly-input" placeholder="自動" readonly></div>
+            <div id="future-gross-rate" class="table-cell table-cell-rate">0.0%</div>
+            <div class="table-cell table-cell-diff"><span id="diff-gross" class="diff-value">0</span><span class="unit">万円</span></div>
+          </div>
+
+          <div class="table-row">
+            <div class="table-cell table-cell-label">経費</div>
+            <div class="table-cell"><input id="current-expense" type="text" class="number-input" placeholder="万円" value="0"></div>
+            <div class="table-cell"><input id="future-expense" type="text" class="number-input" placeholder="万円" value="0"></div>
+            <div class="table-cell table-cell-diff"><span id="diff-expense" class="diff-value">0</span><span class="unit">万円</span></div>
+          </div>
+
+          <div class="table-row profit-row">
+            <div class="table-cell table-cell-label">利益</div>
+            <div class="table-cell"><input id="current-profit" type="text" class="number-input readonly-input" placeholder="自動" readonly></div>
+            <div id="current-profit-rate" class="table-cell table-cell-rate">0.0%</div>
+            <div class="table-cell"><input id="future-profit" type="text" class="number-input readonly-input" placeholder="自動" readonly></div>
+            <div id="future-profit-rate" class="table-cell table-cell-rate">0.0%</div>
+            <div class="table-cell table-cell-diff"><span id="diff-profit" class="diff-value">0</span><span class="unit">万円</span></div>
+          </div>
+
+          <!-- 人件費（内訳） -->
+          <div class="table-row">
+            <div class="table-cell table-cell-label">人件費</div>
+            <div class="table-cell"><input id="current-personnel" type="text" class="number-input" placeholder="万円" value="0"></div>
+            <div class="table-cell"><input id="future-personnel" type="text" class="number-input" placeholder="万円" value="0"></div>
+            <div class="table-cell table-cell-diff"><span id="diff-personnel" class="diff-value">0</span><span class="unit">万円</span></div>
+          </div>
+
+          <!-- 労働分配率 -->
+          <div class="table-row">
+            <div class="table-cell table-cell-label" style="font-size: 11px;">労働分配率</div>
+            <div class="table-cell"><input id="current-labor-rate" type="text" class="number-input readonly-input" placeholder="%" readonly></div>
+            <div class="table-cell"><input id="future-labor-rate" type="text" class="number-input readonly-input" placeholder="%" readonly></div>
+            <div class="table-cell table-cell-diff"><span id="diff-labor-rate" class="diff-value">0.0</span><span class="unit">%</span></div>
+          </div>
+        </div>
+        <p class="section-note section-note-small" style="margin-top: 6px;">
+            売上と原価から粗利、粗利と経費から利益が自動計算されます。<br>
+            ※人件費は分配率算出用に入力してください（経費とは別に扱われ、利益計算には影響しません）。
+        </p>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">🎯 利益を上げるための３つの施策</h2>
+        
+        <div class="theme-card" data-axis="sales">
+          <h3 class="theme-title"><i class="fas fa-plus-circle"></i> 【施策1】売上拡大テーマ (+売上)</h3>
+          <input id="theme1-title" type="text" class="field-input" placeholder="例：新規顧客を毎月〇件獲得する">
+          <textarea id="theme1-action" rows="3" class="field-textarea" placeholder="いつまでに、誰が、何をするのかを一行で書いてみてください。"></textarea>
+          <select id="theme1-status" class="field-input" style="width: auto; margin-top: 8px;">
+            <option value="pending">未着手</option>
+            <option value="in-progress">実行中</option>
+            <option value="completed">完了</option>
+            <option value="halted">保留</option>
+          </select>
+        </div>
+
+        <div class="theme-card" data-axis="cost">
+          <h3 class="theme-title"><i class="fas fa-arrow-down"></i> 【施策2】粗利率改善テーマ (-原価)</h3>
+          <input id="theme2-title" type="text" class="field-input" placeholder="例：仕入先を見直し原価を〇％削減する">
+          <textarea id="theme2-action" rows="3" class="field-textarea" placeholder="いつまでに、誰が、何をするのかを一行で書いてみてください。"></textarea>
+          <select id="theme2-status" class="field-input" style="width: auto; margin-top: 8px;">
+            <option value="pending">未着手</option>
+            <option value="in-progress">実行中</option>
+            <option value="completed">完了</option>
+            <option value="halted">保留</option>
+          </select>
+        </div>
+
+        <div class="theme-card" data-axis="expense">
+          <h3 class="theme-title"><i class="fas fa-minus-circle"></i> 【施策3】コスト効率化テーマ (-経費)</h3>
+          <input id="theme3-title" type="text" class="field-input" placeholder="例：広告宣伝費を〇万円削減する">
+          <textarea id="theme3-action" rows="3" class="field-textarea" placeholder="いつまでに、誰が、何をするのかを一行で書いてみてください。"></textarea>
+          <select id="theme3-status" class="field-input" style="width: auto; margin-top: 8px;">
+            <option value="pending">未着手</option>
+            <option value="in-progress">実行中</option>
+            <option value="completed">完了</option>
+            <option value="halted">保留</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">💬 まとめとメッセージ</h2>
+        <div class="button-row">
+          <button id="show-result" class="primary-button" type="button">施策をまとめる</button>
+          <button id="fill-sample" class="secondary-button" type="button">サンプルデータ読み込み</button>
+        </div>
+        
+        <div id="history-summary" class="result-panel" style="margin-bottom: 12px; padding: 10px; font-size: 12px; color: #555;">
+             <p style="margin: 0;"><strong>直近の履歴:</strong> <span id="latest-plan-date">データなし</span></p>
+        </div>
+
+        <div id="result-panel" class="result-panel">
+          <div id="suggestion-box" class="result-message-box neutral-result" style="margin-bottom: 8px;">
+            <p id="suggestion-text" class="result-message">「施策をまとめる」ボタンを押すと、ヒントが表示されます。</p>
+          </div>
+          <div class="result-summary">
+            <p id="result-numbers" class="result-text">現状と未来の利益を入力すると、ここに要約が表示されます。</p>
+          </div>
+          <div id="message-box" class="result-message-box">
+            <p id="result-message" class="result-message">社長へのメッセージがここに表示されます。</p>
+          </div>
+
+          <button id="save-text" class="secondary-button secondary-button-full" type="button">入力内容をメモとしてテキスト保存</button>
+          
+          <div class="button-row" style="margin-top: 5px;">
+              <button id="save-history" class="secondary-button" type="button" style="flex: 1;">💾 この計画を履歴として保存</button>
+              <button id="clear-data" class="secondary-button" type="button" style="flex: 1; color: #dc3545; border-color: #dc3545;">全て削除</button>
+          </div>
+
+          <div class="cta-area">
+            <p class="cta-text">さらに深く計画を整理したい場合は、お気軽にご相談ください。</p>
+            <a href="mailto:kagayakukigyou@gmail.com" class="cta-mail">メールで相談する：kagayakukigyou@gmail.com</a>
+          </div>
+        </div>
+      </section>
+
+    </main>
+    <footer class="app-footer">
+      <p class="footer-text">巡回監査の現場で、社長と未来を一緒に描くためのシンプルなアプリです。</p>
+      <p class="app-supervise">監修：K&amp;S</p>
+    </footer>
+  </div>
+
+  <script>
+    /*=============================
+    2. JavaScript (統合ロジック)
+    ==============================*/
+    const fields = ["sales", "cost", "gross", "expense", "profit", "personnel"];
+    const HISTORY_KEY = 'keiei_plan_history';
+    // Enterキー移動用のIDリスト
+    const INPUT_IDS_FOR_ENTER = [
+        'current-sales', 'future-sales', 
+        'current-cost', 'future-cost', 
+        'current-expense', 'future-expense',
+        'current-personnel', 'future-personnel'
+    ];
+    const DAYS_OF_WEEK = ["(日)", "(月)", "(火)", "(水)", "(木)", "(金)", "(土)"];
+    const themeAxisMap = {'1': '売上拡大テーマ', '2': '粗利率改善テーマ', '3': 'コスト効率化テーマ'};
+
+    // --- 数値処理 ---
+    function parseNumber(value) {
+      if (value === null || value === "") return 0;
+      const n = Number(String(value).replace(/,/g, ''));
+      return isNaN(n) ? 0 : n;
+    }
+    function formatNumber(number) {
+        if (typeof number !== 'number') return '';
+        return number.toLocaleString('ja-JP');
+    }
+
+    // --- 日付処理 (オーバーレイ方式・強化版) ---
+    function updateDateDisplay() {
+        const hiddenInput = document.getElementById('meeting-date-hidden');
+        const visibleInput = document.getElementById('meeting-date-display');
+        
+        if (!hiddenInput || !visibleInput) return;
+        
+        const dateVal = hiddenInput.value; // YYYY-MM-DD
+        if (dateVal) {
+            // YYYY-MM-DDを分解してDateオブジェクトを作成（タイムゾーンの影響を避ける）
+            const parts = dateVal.split('-');
+            const y = parseInt(parts[0], 10);
+            const m = parseInt(parts[1], 10);
+            const d = parseInt(parts[2], 10);
+            
+            const dateObj = new Date(y, m - 1, d); // 月は0始まり
+            const day = DAYS_OF_WEEK[dateObj.getDay()];
+            
+            // 表示形式: YYYY/MM/DD (曜日)
+            visibleInput.value = `${y}/${m}/${d} ${day}`;
+        } else {
+            visibleInput.value = "";
+        }
+    }
+
+    // --- 計算ロジック ---
+    function updateRateDisplay(profit, sales, rateElementId) {
+        const rateEl = document.getElementById(rateElementId);
+        if (!rateEl) return;
+        let rate = (sales !== 0) ? (profit / sales) * 100 : 0;
+        rateEl.textContent = rate.toFixed(1) + '%';
+        rateEl.classList.toggle('is-bad', rate < 0);
+    }
+
+    function handleNumberInputFocus(event) {
+        const input = event.target;
+        input.value = parseNumber(input.value) || '';
+        input.classList.remove('formatted-display');
+    }
+
+    function handleNumberInputBlur(event) {
+        const input = event.target;
+        const value = parseNumber(input.value);
+        if (value !== 0) {
+            input.value = formatNumber(value);
+            input.classList.add('formatted-display');
+        } else {
+            input.value = 0;
+            input.classList.remove('formatted-display');
+        }
+        updateDiffs();
+    }
+
+    // 粗利・利益の計算 (人件費は含まない純粋なPL計算)
+    function updateGrossAndProfit() {
+      const currentSales = parseNumber(document.getElementById("current-sales").value);
+      const futureSales = parseNumber(document.getElementById("future-sales").value);
+      const currentCost = parseNumber(document.getElementById("current-cost").value);
+      const futureCost = parseNumber(document.getElementById("future-cost").value);
+      const currentExpense = parseNumber(document.getElementById("current-expense").value);
+      const futureExpense = parseNumber(document.getElementById("future-expense").value);
+
+      const currentGross = currentSales - currentCost;
+      const futureGross = futureSales - futureCost;
+      const currentProfit = currentGross - currentExpense;
+      const futureProfit = futureGross - futureExpense;
+
+      // カンマ表示適用
+      const setVal = (id, val) => {
+          const el = document.getElementById(id);
+          if(el) el.value = formatNumber(val) || "";
+      };
+      
+      setVal("current-gross", currentGross);
+      setVal("future-gross", futureGross);
+      setVal("current-profit", currentProfit);
+      setVal("future-profit", futureProfit);
+
+      updateRateDisplay(currentGross, currentSales, 'current-gross-rate');
+      updateRateDisplay(futureGross, futureSales, 'future-gross-rate');
+      updateRateDisplay(currentProfit, currentSales, 'current-profit-rate');
+      updateRateDisplay(futureProfit, futureSales, 'future-profit-rate');
+      
+      return { currentProfit, futureProfit, currentSales, futureSales, currentGross };
+    }
+
+    // 労働分配率の計算 (人件費 ÷ 粗利)
+    function updateLaborRate() {
+        const currentGross = parseNumber(document.getElementById("current-gross").value);
+        const futureGross = parseNumber(document.getElementById("future-gross").value);
+        const currentPersonnel = parseNumber(document.getElementById("current-personnel").value);
+        const futurePersonnel = parseNumber(document.getElementById("future-personnel").value);
+
+        // 分配率計算: 粗利が0の場合は0%とする
+        const calcRate = (personnel, gross) => {
+            return gross !== 0 ? (personnel / gross) * 100 : 0;
+        };
+
+        const currentRate = calcRate(currentPersonnel, currentGross);
+        const futureRate = calcRate(futurePersonnel, futureGross);
+
+        // 表示更新 (小数点1桁)
+        document.getElementById("current-labor-rate").value = currentRate.toFixed(1) + '%';
+        document.getElementById("future-labor-rate").value = futureRate.toFixed(1) + '%';
+
+        // 差分計算 (ポイント差)
+        const diffRate = futureRate - currentRate;
+        const diffEl = document.getElementById("diff-labor-rate");
+        if (diffEl) {
+            diffEl.textContent = (diffRate > 0 ? "+" : "") + diffRate.toFixed(1);
+            diffEl.classList.remove("good", "bad", "neutral");
+            // 労働分配率は上がると経営圧迫(bad)、下がると効率化(good)とみなす一般的ロジック
+            if (diffRate > 0) diffEl.classList.add("bad");
+            else if (diffRate < 0) diffEl.classList.add("good");
+            else diffEl.classList.add("neutral");
+        }
+    }
+
+    function updateDiffs() {
+      // まずPL全体を計算
+      updateGrossAndProfit();
+      
+      // 各フィールドの差分計算
+      fields.forEach((key) => {
+        const cIn = document.getElementById("current-" + key);
+        const fIn = document.getElementById("future-" + key);
+        const diffSpan = document.getElementById("diff-" + key);
+        if (!cIn || !fIn || !diffSpan) return;
+
+        const diff = parseNumber(fIn.value) - parseNumber(cIn.value);
+        diffSpan.textContent = formatNumber(diff);
+
+        diffSpan.classList.remove("good", "bad", "neutral");
+        const isCost = (key === 'cost' || key === 'expense' || key === 'personnel');
+        if (isCost) { 
+            if (diff < 0) diffSpan.classList.add("good");
+            else if (diff > 0) diffSpan.classList.add("bad");
+            else diffSpan.classList.add("neutral");
+        } else { 
+            if (diff > 0) diffSpan.classList.add("good");
+            else if (diff < 0) diffSpan.classList.add("bad");
+            else diffSpan.classList.add("neutral");
+        }
+      });
+
+      // 最後に労働分配率を計算
+      updateLaborRate();
+    }
+
+    // --- メッセージ生成 ---
+    function generateSuggestion({ currentProfit, futureProfit, currentSales, currentGross }) {
+        const diffProfit = futureProfit - currentProfit;
+        const suggestionEl = document.getElementById('suggestion-text');
+        
+        if (diffProfit <= 0) {
+            if(suggestionEl) suggestionEl.textContent = "未来の利益目標が現状以下です。目標達成の確度を高めるため、まずは未来の利益を現状よりも高く設定しましょう。";
+            return;
+        }
+        
+        const targetIncrease = diffProfit;
+        const currentGrossRate = currentSales !== 0 ? (currentGross / currentSales) : 0;
+        const salesNeeded = currentGrossRate > 0 ? Math.ceil(targetIncrease / currentGrossRate) : 0;
+        const grossRateNeeded = currentSales !== 0 ? (targetIncrease / currentSales) * 100 : 0;
+        const expenseReduction = targetIncrease;
+        
+        let suggestion = `目標利益達成に必要な改善案：`;
+        if (currentSales > 0) {
+             suggestion += `①売上を約 ${formatNumber(salesNeeded)} 万円増やす、または `;
+             suggestion += `②粗利率を約 ${grossRateNeeded.toFixed(1)} ポイント改善する、または `;
+        }
+        suggestion += `③経費を約 ${formatNumber(expenseReduction)} 万円削減する、のいずれかの施策が必要です。`;
+        if(suggestionEl) suggestionEl.textContent = suggestion;
+    }
+
+    function buildResultMessage() {
+      updateDiffs(); 
+      const { currentProfit, futureProfit } = updateGrossAndProfit();
+      const diffProfit = futureProfit - currentProfit;
+      
+      let themeFilledCount = 0;
+      let unfilledThemeTitles = [];
+      ["1", "2", "3"].forEach((no) => {
+        const t = document.getElementById("theme" + no + "-title");
+        const a = document.getElementById("theme" + no + "-action");
+        if (t && a && (t.value.trim() !== "" || a.value.trim() !== "")) {
+          themeFilledCount++;
+        } else {
+            unfilledThemeTitles.push(themeAxisMap[no]);
+        }
+      });
+
+      let message = "";
+      if (diffProfit > 0 && themeFilledCount === 3) {
+        message = "利益目標が大きく上向きで、すべての施策に言葉が入っています。これは実行に移すための土台が完璧にできた状態です！次回の巡回監査では、各施策の進捗と数字への影響を一緒に振り返りましょう。";
+      } else if (diffProfit > 0 && themeFilledCount >= 1) {
+        message = `未来の利益は前向きに描かれ、${themeFilledCount}つの施策が明確になりました。今日決めた一歩を小さく進めるだけでも、数字は必ず変わり始めます。`;
+      } else if (diffProfit === 0 && themeFilledCount >= 1) {
+        message = "利益の数字は現状維持ですが、施策を言葉にできたことで、守るべき領域と改善の方向性が見えてきました。次回は一つの施策でも良いので、小さな改善の結果を一緒に確認していきましょう。";
+      } else if (diffProfit === 0 && themeFilledCount === 0) {
+        message = "まずは現状と未来の数字を見える化できたことが大きな一歩です。焦らずに、次の巡回監査までの間に「どの施策から手をつけたいか」を一つだけ考えてみてください。";
+      } else if (diffProfit < 0) {
+        message = "未来の利益が現状よりも低く設定されています。今は守りを固める時期かもしれませんが、だからこそ数字と向き合えたことが大きな意味を持ちます。";
+      }
+      return { currentProfit, futureProfit, diffProfit, message };
+    }
+
+    // ★強力なスクロール強制関数
+    function forceScrollToTop() {
+        // 1. 即時実行 (behavior: 'auto' でアニメーションなしで強制移動)
+        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+        if (document.body) document.body.scrollTop = 0; // Safariなど一部ブラウザ対策
+        if (document.documentElement) document.documentElement.scrollTop = 0; // その他ブラウザ対策
+
+        // 2. 描画フレーム更新後に再実行 (レンダリング完了を待つ)
+        requestAnimationFrame(() => {
+            window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+            if (document.body) document.body.scrollTop = 0;
+            if (document.documentElement) document.documentElement.scrollTop = 0;
+        });
+        
+        // 3. 念のため遅延実行 (タイミングずれ対策)
+        setTimeout(() => {
+            window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+        }, 100);
+    }
+
+    // 引数名を変更し、挙動を明確化
+    // moveToTop: trueなら計算後にページトップへスクロールする
+    function showResult(moveToTop = true) {
+      updateDiffs(); 
+      const resultNumbers = document.getElementById("result-numbers");
+      const resultMessage = document.getElementById("result-message");
+      const messageBox = document.getElementById("message-box");
+      
+      const { currentProfit, futureProfit, diffProfit, message } = buildResultMessage();
+      const numbersForSuggestion = updateGrossAndProfit();
+      generateSuggestion(numbersForSuggestion);
+
+      const company = document.getElementById("company").value.trim() || "企業名未入力";
+      const industry = document.getElementById("industry").value.trim() || "業種未入力";
+
+      // 要約には人件費情報は含めず、主要PLのみとする
+      const summary = [
+        "企業名：" + company, "業種：" + industry,
+        "現状の利益：" + formatNumber(currentProfit) + "万円",
+        "未来の利益：" + formatNumber(futureProfit) + "万円",
+        "差額：" + formatNumber(diffProfit) + "万円",
+      ].join("／");
+
+      if (resultNumbers) resultNumbers.textContent = summary;
+      if (resultMessage) resultMessage.textContent = message;
+
+      if (messageBox) {
+        messageBox.classList.remove("good-result", "bad-result", "neutral-result");
+        if (diffProfit > 0) messageBox.classList.add("good-result");
+        else if (diffProfit < 0) messageBox.classList.add("bad-result");
+        else messageBox.classList.add("neutral-result");
+      }
+      
+      if (moveToTop) {
+          if (document.activeElement instanceof HTMLElement) {
+              document.activeElement.blur();
+          }
+          forceScrollToTop();
+      }
+    }
+
+    // --- データ操作 ---
+    function fillSampleData() {
+        const today = new Date();
+        const y = today.getFullYear();
+        const m = String(today.getMonth() + 1).padStart(2,'0');
+        const d = String(today.getDate()).padStart(2,'0');
+        
+        const hiddenDate = document.getElementById("meeting-date-hidden");
+        hiddenDate.value = `${y}-${m}-${d}`;
+        updateDateDisplay(); 
+
+        document.getElementById("company").value = "株式会社アオイ製作所";
+        document.getElementById("industry").value = "製造業（部品加工）";
+
+        document.getElementById("current-sales").value = 12000; 
+        document.getElementById("current-cost").value = 7500;   
+        document.getElementById("current-expense").value = 4000;  
+        // サンプル：人件費 (2000万円と仮定)
+        document.getElementById("current-personnel").value = 2000;
+
+        document.getElementById("future-sales").value = 15000; 
+        document.getElementById("future-cost").value = 8500;   
+        document.getElementById("future-expense").value = 4100; 
+        // サンプル：未来の人件費
+        document.getElementById("future-personnel").value = 2200;
+
+        document.getElementById("theme1-title").value = "新規大型案件を2件受注し、売上を3,000万円増やす";
+        document.getElementById("theme1-action").value = "来月末までに、重点ターゲット顧客への提案資料を完成させる。";
+        document.getElementById("theme1-status").value = "in-progress";
+        document.getElementById("theme2-title").value = "外注費の見直しで粗利率を2ポイント改善する";
+        document.getElementById("theme2-action").value = "原価が高い外注先トップ3と、次月までに単価交渉を行う。";
+        document.getElementById("theme2-status").value = "in-progress";
+        document.getElementById("theme3-title").value = "ペーパーレス化を進め、事務経費を年間50万円削減する";
+        document.getElementById("theme3-action").value = "営業資料のデジタル化を推進し、紙代と印刷代を削減する。";
+        document.getElementById("theme3-status").value = "in-progress";
+
+        // 強制計算＆フォーマット
+        updateDiffs(); 
+        
+        const inputs = document.querySelectorAll('.number-input:not([readonly])');
+        inputs.forEach(input => {
+            input.value = parseNumber(input.value); 
+            input.dispatchEvent(new Event('blur'));
+        });
+        
+        showResult(true); 
+        
+        const msgEl = document.getElementById("result-message");
+        if (msgEl) {
+             msgEl.textContent = "サンプルデータを読み込みました。計算結果を確認してください。";
+             document.getElementById("message-box").className = "result-message-box good-result";
+        }
+    }
+
+    function clearAllData() {
+        document.getElementById("meeting-date-hidden").value = "";
+        updateDateDisplay(); 
+        
+        document.getElementById("company").value = '';
+        document.getElementById("industry").value = '';
+
+        const allNumberInputs = document.querySelectorAll('.number-input');
+        allNumberInputs.forEach(input => {
+            if (!input.readOnly) {
+                input.value = 0; 
+                input.dispatchEvent(new Event('blur')); 
+            } else {
+                input.value = ''; 
+            }
+        });
+        
+        ["1", "2", "3"].forEach((no) => {
+            document.getElementById("theme" + no + "-title").value = '';
+            document.getElementById("theme" + no + "-action").value = '';
+            document.getElementById("theme" + no + "-status").value = 'pending';
+        });
+
+        showResult(true);
+        
+        const msgEl = document.getElementById("result-message");
+        if (msgEl) {
+             msgEl.textContent = "全てのデータを削除しました。";
+             document.getElementById("message-box").className = "result-message-box neutral-result";
+        }
+    }
+
+    function buildTextForSave() {
+        const visibleDate = document.getElementById("meeting-date-display").value;
+        const company = document.getElementById("company").value;
+        const lines = [];
+        lines.push("巡回監査 利益計画シート メモ");
+        lines.push("");
+        lines.push(`面談日：${visibleDate || "未入力"}`);
+        lines.push(`企業名：${company || "未入力"}`);
+        lines.push("");
+        
+        // 保存用テキストに人件費と分配率も含める
+        const labelMap = { 
+            sales: "売上", cost: "原価", gross: "粗利", 
+            expense: "経費", profit: "利益", personnel: "人件費" 
+        };
+        
+        fields.forEach((key) => {
+            const cVal = document.getElementById("current-" + key).value;
+            const fVal = document.getElementById("future-" + key).value;
+            const dVal = document.getElementById("diff-" + key).textContent;
+            lines.push(`${labelMap[key]} 現状：${cVal}万円  未来：${fVal}万円  差額：${dVal}万円`);
+        });
+        
+        // 労働分配率の追記
+        const cRate = document.getElementById("current-labor-rate").value;
+        const fRate = document.getElementById("future-labor-rate").value;
+        const dRate = document.getElementById("diff-labor-rate").textContent;
+        lines.push(`労働分配率 現状：${cRate}  未来：${fRate}  差額：${dRate}%`);
+
+        lines.push("");
+        ["1", "2", "3"].forEach((no) => {
+            const t = document.getElementById("theme" + no + "-title").value;
+            lines.push(`${themeAxisMap[no]}：${t}`);
+        });
+        lines.push("");
+        const res = buildResultMessage();
+        lines.push("メッセージ：");
+        lines.push(res.message);
+        return lines.join("\r\n");
+    }
+
+    function downloadText(filename, text) {
+      const blob = new Blob([text], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    // --- 履歴 (簡易版) ---
+    function getHistory() { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; }
+    function saveCurrentPlanToHistory() {
+        const history = getHistory();
+        const date = document.getElementById("meeting-date-display").value;
+        const company = document.getElementById("company").value || '名称未入力';
+        const { currentProfit, futureProfit } = updateGrossAndProfit();
+        
+        const planData = {
+            id: Date.now(),
+            date: date || '日付なし',
+            company: company,
+            profitDiff: futureProfit - currentProfit
+        };
+        history.unshift(planData);
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+        
+        const msgEl = document.getElementById("result-message");
+        if (msgEl) {
+             msgEl.textContent = `履歴に保存しました: ${planData.date} / ${planData.company}`;
+             document.getElementById("message-box").className = "result-message-box neutral-result";
+        }
+        updateHistorySummary();
+    }
+    function updateHistorySummary() {
+        const history = getHistory();
+        const el = document.getElementById('latest-plan-date');
+        if (history.length > 0) {
+            const latest = history[0];
+            el.textContent = `${latest.date} (${latest.company}) 差額: ${formatNumber(latest.profitDiff)}万円`;
+        } else {
+            el.textContent = 'データなし';
+        }
+    }
+
+    // --- イベント設定 ---
+    function toggleGuide() {
+        document.getElementById('guideSection').classList.toggle('open');
+    }
+
+    function handleEnterKey(event) {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            const currentId = event.target.id;
+            const idx = INPUT_IDS_FOR_ENTER.indexOf(currentId);
+            if (idx !== -1 && idx < INPUT_IDS_FOR_ENTER.length - 1) {
+                document.getElementById(INPUT_IDS_FOR_ENTER[idx + 1])?.focus();
+            } else if (idx === INPUT_IDS_FOR_ENTER.length - 1) {
+                document.getElementById('show-result')?.focus();
+            }
+        }
+    }
+
+    function setupEvents() {
+      document.getElementById('guideToggleButton')?.addEventListener('click', toggleGuide);
+      
+      const hiddenDate = document.getElementById('meeting-date-hidden');
+      if (hiddenDate) {
+          hiddenDate.addEventListener('input', updateDateDisplay);
+          hiddenDate.addEventListener('change', updateDateDisplay);
+      }
+      
+      const numericInputFields = document.querySelectorAll('.number-input:not([readonly])');
+      numericInputFields.forEach(input => {
+          input.addEventListener("focus", handleNumberInputFocus);
+          input.addEventListener("blur", handleNumberInputBlur);
+          input.addEventListener("input", updateDiffs);
+          if (INPUT_IDS_FOR_ENTER.includes(input.id)) {
+            input.addEventListener("keydown", handleEnterKey);
+          }
+      });
+      
+      document.getElementById("show-result")?.addEventListener("click", (e) => {
+          e.preventDefault();
+          showResult(true);
+      });
+      
+      document.getElementById("save-text")?.addEventListener("click", () => {
+          const text = buildTextForSave();
+          const filename = "keiei-plan.txt";
+          downloadText(filename, text);
+      });
+      document.getElementById("save-history")?.addEventListener("click", saveCurrentPlanToHistory);
+      document.getElementById("fill-sample")?.addEventListener("click", fillSampleData);
+      document.getElementById("clear-data")?.addEventListener("click", clearAllData); 
+
+      updateHistorySummary();
+      updateDiffs();
+      
+      showResult(false);
+
+      if ('scrollRestoration' in history) {
+        history.scrollRestoration = 'manual';
+      }
+      forceScrollToTop();
+    }
+
+    document.addEventListener("DOMContentLoaded", setupEvents);
+  </script>
+</body>
+</html>
